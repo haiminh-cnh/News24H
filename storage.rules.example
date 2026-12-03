@@ -1,0 +1,19 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /avatars/{userId}/{fileName} {
+      // Ảnh đại diện được đọc công khai để hiển thị ở header và bình luận.
+      allow read: if true;
+
+      // Người dùng chỉ được tải ảnh vào thư mục UID của chính mình.
+      // Ảnh đã được web nén về JPEG, giới hạn ở 1 MB.
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.size <= 1 * 1024 * 1024
+        && request.resource.contentType == 'image/jpeg';
+
+      // Không cho phép xóa ảnh từ trình duyệt để tránh làm hỏng avatar cũ trong bình luận.
+      allow delete: if false;
+    }
+  }
+}
